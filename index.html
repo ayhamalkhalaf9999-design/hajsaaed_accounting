@@ -440,12 +440,52 @@
     </div>
 
     <script src="app.js"></script>
+
+    <!-- ============================================================
+         🗑️ حذف Service Worker نهائياً — لا تسجيل جديد
+         البرنامج يعمل بدون offline caching (Firebase + localStorage كافيان)
+         ============================================================ -->
     <script>
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/hajsaaed_accounting/sw.js')
-                .then(() => console.log('Service Worker مسجل بنجاح'))
-                .catch(err => console.log('فشل تسجيل Service Worker:', err));
-        }
+        (function killOldServiceWorkers() {
+            if (!('serviceWorker' in navigator)) {
+                console.log('✅ المتصفح لا يدعم SW — لا شي نحذفه');
+                return;
+            }
+
+            navigator.serviceWorker.getRegistrations().then(registrations => {
+                if (registrations.length === 0) {
+                    console.log('✅ لا يوجد Service Workers — نظيف');
+                    return;
+                }
+
+                console.log('🗑️ وجدت', registrations.length, 'Service Worker قديم — جاري الحذف...');
+
+                Promise.all(registrations.map(reg => reg.unregister()))
+                    .then(() => {
+                        console.log('✅ تم حذف كل Service Workers');
+                        return caches.keys();
+                    })
+                    .then(names => {
+                        if (names.length === 0) {
+                            console.log('✅ لا يوجد كاش لحذفه');
+                            return;
+                        }
+                        names.forEach(name => {
+                            caches.delete(name);
+                            console.log('🗑️ تم حذف الكاش:', name);
+                        });
+                        // إعادة تحميل مرة واحدة فقط لضمان التحديث
+                        const flag = sessionStorage.getItem('sw_killed_v4');
+                        if (!flag) {
+                            sessionStorage.setItem('sw_killed_v4', '1');
+                            console.log('🔄 إعادة تحميل الصفحة لتطبيق التحديث...');
+                            setTimeout(() => window.location.reload(true), 500);
+                        }
+                    });
+            }).catch(err => {
+                console.warn('⚠️ فشل حذف SW:', err);
+            });
+        })();
     </script>
 </body>
 </html>
