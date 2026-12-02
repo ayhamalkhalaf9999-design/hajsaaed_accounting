@@ -1,38 +1,38 @@
-// sw.js - Service Worker لدعم العمل دون إنترنت
-const CACHE_NAME = 'hajsaaed-accounting-v3';
-const urlsToCache = [
-  '/hajsaaed_accounting/',
-  '/hajsaaed_accounting/index.html',
-  '/hajsaaed_accounting/style.css',
-  '/hajsaaed_accounting/app.js',
-  '/hajsaaed_accounting/manifest.json',
-  '/hajsaaed_accounting/logo.png'       // ✅ تمت إضافة الشعار
-];
+// ============================================================
+// ⚠️ SELF-DESTRUCT SW
+// هذا الملف يحذف نفسه وكل الكاش عند أول تشغيل
+// ============================================================
 
-// تثبيت الـ Service Worker وتخزين الملفات الأساسية
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.addAll(urlsToCache);
-    })
-  );
+self.addEventListener('install', (event) => {
+    console.log('💥 [SW] Self-destruct — installing...');
+    self.skipWaiting();
 });
 
-// استراتيجية "الشبكة أولاً" مع fallback إلى الكاش
-self.addEventListener('fetch', event => {
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
-        // إذا نجح الجلب من الشبكة، نخزن النسخة الجديدة في الكاش
-        const responseClone = response.clone();
-        caches.open(CACHE_NAME).then(cache => {
-          cache.put(event.request, responseClone);
-        });
-        return response;
-      })
-      .catch(() => {
-        // إذا فشل الاتصال، نقدم الملف من الكاش
-        return caches.match(event.request);
-      })
-  );
+self.addEventListener('activate', (event) => {
+    console.log('💥 [SW] Self-destruct — activating...');
+    event.waitUntil(
+        (async () => {
+            // حذف كل الكاش
+            const cacheNames = await caches.keys();
+            await Promise.all(cacheNames.map(name => {
+                console.log('🗑️ [SW] Deleting cache:', name);
+                return caches.delete(name);
+            }));
+
+            // إلغاء تسجيل نفسه
+            const regs = await self.registration.unregister();
+            console.log('💀 [SW] Unregistered itself');
+
+            // إعادة تحميل كل التابات المفتوحة
+            const clients = await self.clients.matchAll({ type: 'window' });
+            clients.forEach(client => {
+                client.navigate(client.url);
+            });
+        })()
+    );
+});
+
+self.addEventListener('fetch', (event) => {
+    // لا تخزين، لا تدخل — اترك كل طلب يمر عادي
+    return;
 });
