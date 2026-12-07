@@ -2,7 +2,7 @@
 {
   "name": "برنامج المحاسبة",
   "short_name": "المحاسبة",
-  "start_url": "/hajsaaed-accounting/",
+  "start_url": "/hajsaaed_accounting/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1a73e8",
