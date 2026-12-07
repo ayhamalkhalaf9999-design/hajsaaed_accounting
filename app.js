@@ -1,7 +1,7 @@
 // ============================================================
-// 🔥 APP.JS v4.3 — LOADED (إضافة تعديل/حذف الدفعات)
+// 🔥 APP.JS v4.6 — LOADED (كشف حساب مخصص للعميل بالكامل)
 // ============================================================
-console.log('%c🔥 APP.JS v4.3 LOADED 🔥', 'background:#0a3578;color:#fff;font-size:16px;padding:8px 16px;border-radius:4px;font-weight:900;');
+console.log('%c🔥 APP.JS v4.6 LOADED 🔥', 'background:#0a3578;color:#fff;font-size:16px;padding:8px 16px;border-radius:4px;font-weight:900;');
 
 // ============================================================
 // FIREBASE INITIALIZATION
@@ -47,7 +47,7 @@ let ignoreStatusChange = false;
 let currentReportPeriod = 'today';
 let currentCustomerFilter = 'debtors';
 let currentStockAdjustIndex = null;
-let currentEditingPaymentId = null;   // ✅ جديد — لتعديل الدفعات
+let currentEditingPaymentId = null;
 
 // ============================================================
 // حالة الاتصال
@@ -831,7 +831,7 @@ const SVG_PHONE = `📞`;
 // طباعة الفاتورة
 // ============================================================
 function printInvoice(id) {
-    console.log('🖨️ printInvoice called — v4.2');
+    console.log('🖨️ printInvoice called — v4.6');
 
     const inv = invoices.find(i => i.id === id);
     if (!inv) { showToast('الفاتورة غير موجودة', 'error'); return; }
@@ -972,7 +972,7 @@ document.getElementById('printArea').addEventListener('click', function (e) {
 });
 
 // ============================================================
-// 🔑 توليد PDF — v4.2 (إزالة الشفافية)
+// 🔑 توليد PDF — v4.6
 // ============================================================
 async function convertImagesToBase64(container) {
     const images = container.querySelectorAll('img');
@@ -995,12 +995,11 @@ async function convertImagesToBase64(container) {
 }
 
 async function generatePDFBlob(invoiceNumber) {
-    console.log('📄 generatePDFBlob — v4.2 (وضوح كامل)');
+    console.log('📄 generatePDFBlob — v4.6');
 
     const element = document.getElementById('printInvoiceContent');
     const clone = element.cloneNode(true);
 
-    // 🔑 إزالة الأنيميشن والشفافية (سبب المشكلة الأساسي)
     clone.style.animation = 'none';
     clone.style.transition = 'none';
     clone.style.opacity = '1';
@@ -1369,7 +1368,6 @@ function openCustomerDebt(customerName) {
         invRows = `<tr><td colspan="6" class="empty-state">لا توجد فواتير لهذا العميل</td></tr>`;
     }
 
-    // ✅ سجل الدفعات — معدّل: أضفنا عمود الإجراءات وأزرار تعديل/حذف
     let payRows = '';
     if (customerPayments.length > 0) {
         customerPayments.forEach(p => {
@@ -1444,14 +1442,12 @@ function openCustomerDebt(customerName) {
             });
         }
 
-        // ✅ أزرار تعديل الدفعات
         content.querySelectorAll('.edit-payment-btn').forEach(btn => {
             btn.addEventListener('click', function () {
                 showEditPaymentForm(this.dataset.paymentId, customerName);
             });
         });
 
-        // ✅ أزرار حذف الدفعات
         content.querySelectorAll('.delete-payment-btn').forEach(btn => {
             btn.addEventListener('click', function () {
                 deletePayment(this.dataset.paymentId, customerName);
@@ -1469,7 +1465,7 @@ document.getElementById('customerDebtModal').addEventListener('click', function 
 });
 
 // ============================================================
-// ➕ / ✏️ / 🗑️ إدارة الدفعات (جديد)
+// ➕ / ✏️ / 🗑️ إدارة الدفعات
 // ============================================================
 function showAddPaymentForm() {
     currentEditingPaymentId = null;
@@ -1523,7 +1519,6 @@ function hideAddPaymentForm() {
     }
 }
 
-// 🔄 عكس توزيع دفعة على الفواتير (بدون حذفها من السجل)
 function reversePaymentAllocations(payment) {
     if (!payment || !payment.allocations) return;
     payment.allocations.forEach(alloc => {
@@ -1538,7 +1533,6 @@ function reversePaymentAllocations(payment) {
     });
 }
 
-// 🗑️ حذف دفعة نهائياً
 function deletePayment(paymentId, customerName) {
     const pIdx = paymentsLog.findIndex(p => p.id === paymentId);
     if (pIdx === -1) { showToast('الدفعة غير موجودة', 'error'); return; }
@@ -1559,7 +1553,6 @@ function deletePayment(paymentId, customerName) {
     }
 }
 
-// 💾 حفظ الدفعة (إضافة جديدة أو تعديل موجودة)
 function submitNewPaymentById(customerId) {
     const c = customers.find(x => x.id === customerId);
     if (!c) { showToast('العميل غير موجود', 'error'); return; }
@@ -1569,7 +1562,6 @@ function submitNewPaymentById(customerId) {
 
     if (amount <= 0) { showToast('المبلغ يجب أن يكون أكبر من صفر', 'error'); return; }
 
-    // ✏️ وضع التعديل
     if (currentEditingPaymentId) {
         const pIdx = paymentsLog.findIndex(p => p.id === currentEditingPaymentId);
         if (pIdx === -1) { showToast('الدفعة غير موجودة', 'error'); return; }
@@ -1577,13 +1569,10 @@ function submitNewPaymentById(customerId) {
         const oldPayment = paymentsLog[pIdx];
         const oldAllocations = JSON.parse(JSON.stringify(oldPayment.allocations || []));
 
-        // 1. عكس تأثير الدفعة القديمة
         reversePaymentAllocations(oldPayment);
 
-        // 2. تحقق من المبلغ الجديد مقابل الدين المتبقي
         const stats = getCustomerStats(c.name);
         if (amount > stats.remaining + 0.01) {
-            // استرجاع الدفعة القديمة
             oldAllocations.forEach(alloc => {
                 const inv = invoices.find(i => i.id === alloc.invoiceId);
                 if (!inv) return;
@@ -1598,7 +1587,6 @@ function submitNewPaymentById(customerId) {
             return;
         }
 
-        // 3. توزيع المبلغ الجديد
         const newAllocations = allocatePayment(c.name, amount);
         if (newAllocations.length === 0) {
             oldAllocations.forEach(alloc => {
@@ -1615,7 +1603,6 @@ function submitNewPaymentById(customerId) {
             return;
         }
 
-        // 4. استبدال الدفعة القديمة بالجديدة (بنفس الـ id والتاريخ)
         paymentsLog[pIdx] = {
             id: oldPayment.id,
             customerName: oldPayment.customerName,
@@ -1637,15 +1624,14 @@ function submitNewPaymentById(customerId) {
         return;
     }
 
-    // ➕ إضافة دفعة جديدة (السلوك الأصلي)
     addCustomerPayment(c.name, amount, notes);
 }
 
 // ============================================================
-// كشف حساب العميل
+// كشف حساب العميل — v4.6 (عناصر مخفية عن العميل بالطباعة/PDF)
 // ============================================================
 function printCustomerStatement(customerId) {
-    console.log('🧾 printCustomerStatement — v4.2');
+    console.log('🧾 printCustomerStatement — v4.6');
 
     const c = customers.find(x => x.id === customerId);
     if (!c) { showToast('العميل غير موجود', 'error'); return; }
@@ -1672,8 +1658,8 @@ function printCustomerStatement(customerId) {
 
         invoicesRows += `<tr>
             <td style="padding:10px;border:1.5px solid #000;text-align:center;color:#000 !important;font-weight:900;font-size:0.95rem;-webkit-text-stroke:0.15px #000;">${formatDateDisplay(inv.date)}</td>
-            <td style="padding:10px;border:1.5px solid #000;text-align:center;color:#000 !important;font-weight:900;font-size:0.95rem;-webkit-text-stroke:0.15px #000;">${net.toFixed(2)} $</td>
-            <td style="padding:10px;border:1.5px solid #000;text-align:center;color:#000 !important;font-weight:900;font-size:0.95rem;-webkit-text-stroke:0.15px #000;">${paid.toFixed(2)} $</td>
+            <td class="customer-hide" style="padding:10px;border:1.5px solid #000;text-align:center;color:#000 !important;font-weight:900;font-size:0.95rem;-webkit-text-stroke:0.15px #000;">${net.toFixed(2)} $</td>
+            <td class="customer-hide" style="padding:10px;border:1.5px solid #000;text-align:center;color:#000 !important;font-weight:900;font-size:0.95rem;-webkit-text-stroke:0.15px #000;">${paid.toFixed(2)} $</td>
             <td style="padding:10px;border:1.5px solid #000;text-align:center;color:#000 !important;font-weight:900;font-size:0.95rem;-webkit-text-stroke:0.15px #000;">${remaining.toFixed(2)} $</td>
             <td style="padding:10px;border:1.5px solid #000;text-align:center;">
                 <span style="display:inline-block;padding:4px 14px;border-radius:20px;font-weight:900;font-size:0.85rem;background:${statusBg};color:${statusColor};border:1.5px solid ${statusColor};">${status}</span>
@@ -1682,7 +1668,7 @@ function printCustomerStatement(customerId) {
     });
 
     if (invoicesRows === '') {
-        invoicesRows = `<tr><td colspan="5" style="text-align:center; color:#222; padding:20px; font-weight:900;-webkit-text-stroke:0.15px #000;">لا توجد فواتير لهذا العميل</td></tr>`;
+        invoicesRows = `<tr><td colspan="3" style="text-align:center; color:#222; padding:20px; font-weight:900;-webkit-text-stroke:0.15px #000;">لا توجد فواتير لهذا العميل</td></tr>`;
     }
 
     let paymentsRows = '';
@@ -1752,11 +1738,11 @@ function printCustomerStatement(customerId) {
             </div>
 
             <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:20px;">
-                <div style="background:#b8cce4 !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid #0D47A1;">
+                <div class="customer-hide" style="background:#b8cce4 !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid #0D47A1;">
                     <div style="font-size:0.9rem; color:#000 !important; margin-bottom:6px; font-weight:900;-webkit-text-stroke:0.15px #000;">إجمالي المشتريات</div>
                     <div style="font-size:1.3rem; font-weight:900; color:#000 !important;-webkit-text-stroke:0.2px #000;">${stats.totalInvoiced.toFixed(2)} $</div>
                 </div>
-                <div style="background:#b3d9b3 !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid #0f5132;">
+                <div class="customer-hide" style="background:#b3d9b3 !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid #0f5132;">
                     <div style="font-size:0.9rem; color:#000 !important; margin-bottom:6px; font-weight:900;-webkit-text-stroke:0.15px #000;">إجمالي المدفوع</div>
                     <div style="font-size:1.3rem; font-weight:900; color:#0f5132 !important;-webkit-text-stroke:0.2px #0f5132;">${stats.totalPaid.toFixed(2)} $</div>
                 </div>
@@ -1771,8 +1757,8 @@ function printCustomerStatement(customerId) {
                 <thead>
                     <tr>
                         <th style="${thStyle}">التاريخ</th>
-                        <th style="${thStyle}">الإجمالي</th>
-                        <th style="${thStyle}">المدفوع</th>
+                        <th class="customer-hide" style="${thStyle}">الإجمالي</th>
+                        <th class="customer-hide" style="${thStyle}">المدفوع</th>
                         <th style="${thStyle}">المتبقي</th>
                         <th style="${thStyle}">الحالة</th>
                     </tr>
@@ -1825,10 +1811,10 @@ function closeStatement() {
 })();
 
 // ============================================================
-// 🔑 كشف الحساب PDF — v4.2 (إزالة الشفافية)
+// 🔑 كشف الحساب PDF — v4.6 (حذف العناصر المخفية قبل التصوير)
 // ============================================================
 async function generateStatementPDFBlob(customerId) {
-    console.log('📄 generateStatementPDFBlob — v4.2 (وضوح كامل)');
+    console.log('📄 generateStatementPDFBlob — v4.6');
 
     const c = customers.find(x => x.id === customerId);
     if (!c) throw new Error('العميل غير موجود');
@@ -1869,6 +1855,9 @@ async function generateStatementPDFBlob(customerId) {
             el.style.printColorAdjust = 'exact';
         }
     });
+
+    // 🖨️ إخفاء العناصر المخصصة للعميل (إجمالي المشتريات/إجمالي المدفوع/عمود الإجمالي/عمود المدفوع)
+    clone.querySelectorAll('.customer-hide').forEach(el => el.remove());
 
     const btns = clone.querySelectorAll('.invoice-actions button');
     btns.forEach(b => b.style.display = 'none');
@@ -3254,4 +3243,4 @@ async function init() {
 }
 init();
 
-console.log('%c✅ APP.JS v4.3 — Loaded successfully (تعديل/حذف الدفعات جاهز)', 'color:#10b981;font-weight:900;font-size:14px;');
+console.log('%c✅ APP.JS v4.6 — Loaded successfully (عمود المدفوع مخفي عن العميل)', 'color:#10b981;font-weight:900;font-size:14px;');
