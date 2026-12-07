@@ -2770,3 +2770,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     opacity: 1 !important;
     transform: none !important;
 }
+@media print {
+    #statementContent .customer-hide {
+        display: none !important;
+    }
+}
