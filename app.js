@@ -1,7 +1,7 @@
 // ============================================================
-// 🔥 APP.JS v4.6 — LOADED (كشف حساب مخصص للعميل بالكامل)
+// 🔥 APP.JS v4.8 — LOADED (المبلغ المتبقي صغير أسفل سجل الدفعات)
 // ============================================================
-console.log('%c🔥 APP.JS v4.6 LOADED 🔥', 'background:#0a3578;color:#fff;font-size:16px;padding:8px 16px;border-radius:4px;font-weight:900;');
+console.log('%c🔥 APP.JS v4.8 LOADED 🔥', 'background:#0a3578;color:#fff;font-size:16px;padding:8px 16px;border-radius:4px;font-weight:900;');
 
 // ============================================================
 // FIREBASE INITIALIZATION
@@ -831,7 +831,7 @@ const SVG_PHONE = `📞`;
 // طباعة الفاتورة
 // ============================================================
 function printInvoice(id) {
-    console.log('🖨️ printInvoice called — v4.6');
+    console.log('🖨️ printInvoice called — v4.8');
 
     const inv = invoices.find(i => i.id === id);
     if (!inv) { showToast('الفاتورة غير موجودة', 'error'); return; }
@@ -972,7 +972,7 @@ document.getElementById('printArea').addEventListener('click', function (e) {
 });
 
 // ============================================================
-// 🔑 توليد PDF — v4.6
+// 🔑 توليد PDF — v4.8
 // ============================================================
 async function convertImagesToBase64(container) {
     const images = container.querySelectorAll('img');
@@ -995,7 +995,7 @@ async function convertImagesToBase64(container) {
 }
 
 async function generatePDFBlob(invoiceNumber) {
-    console.log('📄 generatePDFBlob — v4.6');
+    console.log('📄 generatePDFBlob — v4.8');
 
     const element = document.getElementById('printInvoiceContent');
     const clone = element.cloneNode(true);
@@ -1628,10 +1628,10 @@ function submitNewPaymentById(customerId) {
 }
 
 // ============================================================
-// كشف حساب العميل — v4.6 (عناصر مخفية عن العميل بالطباعة/PDF)
+// كشف حساب العميل — v4.8
 // ============================================================
 function printCustomerStatement(customerId) {
-    console.log('🧾 printCustomerStatement — v4.6');
+    console.log('🧾 printCustomerStatement — v4.8');
 
     const c = customers.find(x => x.id === customerId);
     if (!c) { showToast('العميل غير موجود', 'error'); return; }
@@ -1737,7 +1737,8 @@ function printCustomerStatement(customerId) {
                 </div>
             </div>
 
-            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:20px;">
+            <!-- بطاقتين بس (إجمالي المشتريات + إجمالي المدفوع) - مخفيين عن العميل -->
+            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; margin-bottom:20px;">
                 <div class="customer-hide" style="background:#b8cce4 !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid #0D47A1;">
                     <div style="font-size:0.9rem; color:#000 !important; margin-bottom:6px; font-weight:900;-webkit-text-stroke:0.15px #000;">إجمالي المشتريات</div>
                     <div style="font-size:1.3rem; font-weight:900; color:#000 !important;-webkit-text-stroke:0.2px #000;">${stats.totalInvoiced.toFixed(2)} $</div>
@@ -1745,10 +1746,6 @@ function printCustomerStatement(customerId) {
                 <div class="customer-hide" style="background:#b3d9b3 !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid #0f5132;">
                     <div style="font-size:0.9rem; color:#000 !important; margin-bottom:6px; font-weight:900;-webkit-text-stroke:0.15px #000;">إجمالي المدفوع</div>
                     <div style="font-size:1.3rem; font-weight:900; color:#0f5132 !important;-webkit-text-stroke:0.2px #0f5132;">${stats.totalPaid.toFixed(2)} $</div>
-                </div>
-                <div style="background:${stats.remaining > 0 ? '#e8a5ad' : '#b3d9b3'} !important; padding:14px; border-radius:8px; text-align:center; border:1.5px solid ${stats.remaining > 0 ? '#842029' : '#0f5132'};">
-                    <div style="font-size:0.9rem; color:#000 !important; margin-bottom:6px; font-weight:900;-webkit-text-stroke:0.15px #000;">المبلغ المتبقي</div>
-                    <div style="font-size:1.3rem; font-weight:900; color:${stats.remaining > 0 ? '#842029' : '#0f5132'} !important;-webkit-text-stroke:0.2px ${stats.remaining > 0 ? '#842029' : '#0f5132'};">${stats.remaining.toFixed(2)} $</div>
                 </div>
             </div>
 
@@ -1779,6 +1776,14 @@ function printCustomerStatement(customerId) {
                 </thead>
                 <tbody>${paymentsRows}</tbody>
             </table>
+
+            <!-- ✅ المبلغ المتبقي - تحت سجل الدفعات، أقصى يسار (صغير) -->
+            <div style="display:flex; justify-content:flex-end; margin-top:8px; margin-bottom:8px;">
+                <div style="background:${stats.remaining > 0 ? '#e8a5ad' : '#b3d9b3'} !important; padding:6px 14px; border-radius:5px; text-align:center; border:1.2px solid ${stats.remaining > 0 ? '#842029' : '#0f5132'}; min-width:130px;">
+                    <div style="font-size:0.7rem; color:#000 !important; margin-bottom:2px; font-weight:900;-webkit-text-stroke:0.1px #000;">المبلغ المتبقي</div>
+                    <div style="font-size:1.05rem; font-weight:900; color:${stats.remaining > 0 ? '#842029' : '#0f5132'} !important;-webkit-text-stroke:0.1px ${stats.remaining > 0 ? '#842029' : '#0f5132'};">${stats.remaining.toFixed(2)} $</div>
+                </div>
+            </div>
 
             <div style="margin-top:30px; padding-top:15px; border-top:3px solid #000 !important; text-align:center; color:#000 !important; font-size:0.9rem; font-weight:900;">
                 <p style="margin:4px 0;-webkit-text-stroke:0.15px #000;">شكراً لتعاملكم معنا</p>
@@ -1811,10 +1816,10 @@ function closeStatement() {
 })();
 
 // ============================================================
-// 🔑 كشف الحساب PDF — v4.6 (حذف العناصر المخفية قبل التصوير)
+// 🔑 كشف الحساب PDF — v4.8
 // ============================================================
 async function generateStatementPDFBlob(customerId) {
-    console.log('📄 generateStatementPDFBlob — v4.6');
+    console.log('📄 generateStatementPDFBlob — v4.8');
 
     const c = customers.find(x => x.id === customerId);
     if (!c) throw new Error('العميل غير موجود');
@@ -1856,7 +1861,7 @@ async function generateStatementPDFBlob(customerId) {
         }
     });
 
-    // 🖨️ إخفاء العناصر المخصصة للعميل (إجمالي المشتريات/إجمالي المدفوع/عمود الإجمالي/عمود المدفوع)
+    // 🖨️ إخفاء العناصر المخصصة للعميل
     clone.querySelectorAll('.customer-hide').forEach(el => el.remove());
 
     const btns = clone.querySelectorAll('.invoice-actions button');
@@ -3243,4 +3248,4 @@ async function init() {
 }
 init();
 
-console.log('%c✅ APP.JS v4.6 — Loaded successfully (عمود المدفوع مخفي عن العميل)', 'color:#10b981;font-weight:900;font-size:14px;');
+console.log('%c✅ APP.JS v4.8 — Loaded successfully (المبلغ المتبقي صغير أسفل سجل الدفعات)', 'color:#10b981;font-weight:900;font-size:14px;');
